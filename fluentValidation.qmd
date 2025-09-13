@@ -1,0 +1,94 @@
+# Fluent Validation
+
+## Demo 
+
+### Controllers
+> Video: Felipe Gavilan - Saca las validaciones de tu modelo.
+
+- Nuggets
+```csharp
+dotnet add package FluentValidation.DependencyInjectionExtensions -v 12.0
+dotnet add package SharpGrip.FluentValidation.AutoValidation.Mvc -v 1.5.0
+```
+- Configurar en Program.cs
+```csharp
+using FluentValidation;
+using SharpGrip.FluentValidation.AutoValidation.Mvc.Extensions;
+//
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+builder.Services.AddFluentValidationAutoValidation();
+```
+
+- Crear clase Models/Persona
+```csharp
+public class Persona
+{
+    public string? Nombre { get; set; }
+    public string? Email { get; set; }
+    public int Edad { get; set; }
+    public DateTime FecIni {  get; set; }
+    public DateTime FecFin {  get; set; }
+}
+```
+
+- Crear Controllers/Controller
+```csharp
+[Route("api/persona")]
+[ApiController]
+public class PersonasController : Controller
+{
+    [HttpPost]
+    public ActionResult Post([FromBody] Persona persona) {return Ok();}
+}
+```
+
+- Crear Validations/ValidationPersona
+```csharp
+public class ValidationPersona : AbstractValidator<Persona>
+{
+    public ValidationPersona()
+    {
+        RuleFor(x => x.Nombre).NotEmpty().WithMessage("{PropertyName} es requerido");
+        RuleFor(x => x.Email).EmailAddress();
+        RuleFor(x => x.Edad).NotEmpty().InclusiveBetween(18, 99);
+        RuleFor(x => x.FecIni).Must((p, _) => {return p.FecIni < p.FecFin;}).WithMessage("Fecha Inicial debe ser menor a Fecha Final");
+    }
+}
+```
+
+- Pwsh
+```bash
+$uri = 'http://localhost:5208/api/persona'
+$headers = @{
+    'accept' = '*/*'
+}
+$body = @{
+    nombre = 'Alicia'
+    email  = 'alicia@gmail.com'
+    edad   = 20
+    fecIni = '2025-09-11'
+    fecFin = '2025-09-12'
+} | ConvertTo-Json
+
+Invoke-RestMethod -Uri $uri -Method Post -Headers $headers -ContentType 'application/json' -Body $body
+```
+
+### MinimalApi
+> grok: [Fluent Validation](https://x.com/i/grok?conversation=1965798407936634982)
+
+Todo va igual solo cambia el endpoint:
+
+```csharp
+app.MapPost("api/persona", async ([FromBody] Persona persona, IValidator<Persona> validator) =>
+{
+    var val = await validator.ValidateAsync(persona);
+    if (!val.IsValid){ return Results.ValidationProblem(val.ToDictionary());}
+    return Results.Ok(persona);
+});
+```
+- Adicionales:
+```csharp
+// Se puede cambiar si se desea:
+builder.Services.AddValidatorsFromAssemblyContaining<EmployeeValidator>();
+```
+

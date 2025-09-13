@@ -1,0 +1,24 @@
+# ILogger
+
+## Demo
+```csharp
+app.MapGet("api/cats", async (ILogger<Program> logger) =>
+{
+    try
+    {
+        string url = "https://api.thecatapi.com/v1/images/search?limit=10";
+        using var client = new HttpClient();
+        var response = await client.GetAsync(url);
+        response.EnsureSuccessStatusCode();
+        var listCats = response.Content.ReadAsStringAsync().Result;
+        logger.LogInformation("Api funciona correctamente!!!");
+        return Results.Ok(listCats);
+    }
+    catch(HttpRequestException e)
+    {
+        Console.WriteLine(e.Message);
+        return Results.BadRequest();
+    }
+});
+```
+

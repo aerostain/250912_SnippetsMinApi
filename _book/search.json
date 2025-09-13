@@ -1,0 +1,122 @@
+[
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Snipett - Minimal Api",
+    "section": "",
+    "text": "1 Api\nHola este es una prueba. Hoy veremos Fluente Validation y Cancellation Token.",
+    "crumbs": [
+      "<span class='chapter-number'>1</span>  <span class='chapter-title'>Api</span>"
+    ]
+  },
+  {
+    "objectID": "ilogger.html",
+    "href": "ilogger.html",
+    "title": "2  ILogger",
+    "section": "",
+    "text": "2.1 Demo",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>ILogger</span>"
+    ]
+  },
+  {
+    "objectID": "ilogger.html#demo",
+    "href": "ilogger.html#demo",
+    "title": "2  ILogger",
+    "section": "",
+    "text": "app.MapGet(\"api/cats\", async (ILogger&lt;Program&gt; logger) =&gt;\n{\n    try\n    {\n        string url = \"https://api.thecatapi.com/v1/images/search?limit=10\";\n        using var client = new HttpClient();\n        var response = await client.GetAsync(url);\n        response.EnsureSuccessStatusCode();\n        var listCats = response.Content.ReadAsStringAsync().Result;\n        logger.LogInformation(\"Api funciona correctamente!!!\");\n        return Results.Ok(listCats);\n    }\n    catch(HttpRequestException e)\n    {\n        Console.WriteLine(e.Message);\n        return Results.BadRequest();\n    }\n});",
+    "crumbs": [
+      "<span class='chapter-number'>2</span>  <span class='chapter-title'>ILogger</span>"
+    ]
+  },
+  {
+    "objectID": "fluentValidation.html",
+    "href": "fluentValidation.html",
+    "title": "3  Fluent Validation",
+    "section": "",
+    "text": "3.1 Demo",
+    "crumbs": [
+      "<span class='chapter-number'>3</span>  <span class='chapter-title'>Fluent Validation</span>"
+    ]
+  },
+  {
+    "objectID": "fluentValidation.html#demo",
+    "href": "fluentValidation.html#demo",
+    "title": "3  Fluent Validation",
+    "section": "",
+    "text": "3.1.1 Controllers\n\nVideo: Felipe Gavilan - Saca las validaciones de tu modelo.\n\n\nNuggets\n\ndotnet add package FluentValidation.DependencyInjectionExtensions -v 12.0\ndotnet add package SharpGrip.FluentValidation.AutoValidation.Mvc -v 1.5.0\n\nConfigurar en Program.cs\n\nusing FluentValidation;\nusing SharpGrip.FluentValidation.AutoValidation.Mvc.Extensions;\n//\nbuilder.Services.AddValidatorsFromAssemblyContaining&lt;Program&gt;();\nbuilder.Services.AddFluentValidationAutoValidation();\n\nCrear clase Models/Persona\n\npublic class Persona\n{\n    public string? Nombre { get; set; }\n    public string? Email { get; set; }\n    public int Edad { get; set; }\n    public DateTime FecIni {  get; set; }\n    public DateTime FecFin {  get; set; }\n}\n\nCrear Controllers/Controller\n\n[Route(\"api/persona\")]\n[ApiController]\npublic class PersonasController : Controller\n{\n    [HttpPost]\n    public ActionResult Post([FromBody] Persona persona) {return Ok();}\n}\n\nCrear Validations/ValidationPersona\n\npublic class ValidationPersona : AbstractValidator&lt;Persona&gt;\n{\n    public ValidationPersona()\n    {\n        RuleFor(x =&gt; x.Nombre).NotEmpty().WithMessage(\"{PropertyName} es requerido\");\n        RuleFor(x =&gt; x.Email).EmailAddress();\n        RuleFor(x =&gt; x.Edad).NotEmpty().InclusiveBetween(18, 99);\n        RuleFor(x =&gt; x.FecIni).Must((p, _) =&gt; {return p.FecIni &lt; p.FecFin;}).WithMessage(\"Fecha Inicial debe ser menor a Fecha Final\");\n    }\n}\n\nPwsh\n\n$uri = 'http://localhost:5208/api/persona'\n$headers = @{\n    'accept' = '*/*'\n}\n$body = @{\n    nombre = 'Alicia'\n    email  = 'alicia@gmail.com'\n    edad   = 20\n    fecIni = '2025-09-11'\n    fecFin = '2025-09-12'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Uri $uri -Method Post -Headers $headers -ContentType 'application/json' -Body $body\n\n\n3.1.2 MinimalApi\n\ngrok: Fluent Validation\n\nTodo va igual solo cambia el endpoint:\napp.MapPost(\"api/persona\", async ([FromBody] Persona persona, IValidator&lt;Persona&gt; validator) =&gt;\n{\n    var val = await validator.ValidateAsync(persona);\n    if (!val.IsValid){ return Results.ValidationProblem(val.ToDictionary());}\n    return Results.Ok(persona);\n});\n\nAdicionales:\n\n// Se puede cambiar si se desea:\nbuilder.Services.AddValidatorsFromAssemblyContaining&lt;EmployeeValidator&gt;();",
+    "crumbs": [
+      "<span class='chapter-number'>3</span>  <span class='chapter-title'>Fluent Validation</span>"
+    ]
+  },
+  {
+    "objectID": "cancellationToken.html",
+    "href": "cancellationToken.html",
+    "title": "4  Cancellation Token",
+    "section": "",
+    "text": "4.1 Demo\nPara probar si funciona, hacer la consulta y luego usar Ctrl + C para cancelar.\nEl CancellationToken no está limitado a endpoints en ASP.NET Core. Puedes usarlo en cualquier método o función que realice operaciones asíncronas que soporten cancelación, como tareas que usen Task, consultas a bases de datos, o llamadas HTTP. Además, puedes configurar un CancellationToken para que se cancele automáticamente después de un tiempo determinado (por ejemplo, 10 segundos).\nSe crea un token de cancelación que se activará al llegar al segundo 7, mientras que la operación dura 10 segundos.\nCualquier método asíncrono que uses Task puede propagar el CancellationToken para soportar cancelación.\nBases de datos: Si usas Entity Framework Core, métodos como ToListAsync aceptan un CancellationToken:\nLlamadas HTTP: Si usas HttpClient, métodos como GetAsync aceptan un CancellationToken:\nCancelación manual: Además de la cancelación automática por tiempo, puedes cancelar manualmente en cualquier momento, por ejemplo, en respuesta a un evento en tu aplicación.",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Cancellation Token</span>"
+    ]
+  },
+  {
+    "objectID": "cancellationToken.html#demo",
+    "href": "cancellationToken.html#demo",
+    "title": "4  Cancellation Token",
+    "section": "",
+    "text": "Minimal Api\n\napp.MapGet(\"api/test\", async (CancellationToken cancellation, ILogger&lt;Program&gt; logger) =&gt;\n{\n    try\n    {\n        await Task.Delay(10000, cancellation);\n        return Results.Ok();\n    }\n    catch (OperationCanceledException e)\n    {\n        Console.WriteLine(e.Message);\n        logger.LogError(\"==&gt; Tarea Cancelada &lt;==\");\n        return Results.StatusCode(StatusCodes.Status499ClientClosedRequest);\n    }\n});\n\nInvoke-WebRequest http://localhost:5026/api/test\n\nFunciones y Métodos\n\n\n\napp.MapGet(\"api/test2\", async () =&gt;\n{\n    try\n    {\n        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(7));\n        var micancellationToken = cts.Token;\n\n        await OperationLong(10, micancellationToken);\n        return Results.Ok(\"Operación Completada\");\n    }\n    catch (OperationCanceledException)\n    {\n        Console.WriteLine(\"Operación Finalizada por Token\");\n        return Results.StatusCode(StatusCodes.Status499ClientClosedRequest);\n    }\n\n    async Task OperationLong(int delaySeconds, CancellationToken cancellationToken)\n    {\n        for (int i = 1; i &lt;= delaySeconds; i++)\n        {\n            Console.WriteLine($\"Inicio Operación: {i}\");\n            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);\n            Console.WriteLine($\"Terminó Operación: {i}\");\n        }\n    }\n});\n\nUso adicionales\n\n\n\nvar users = await dbContext.Users.ToListAsync(cancellationToken);\n\nvar response = await httpClient.GetAsync(\"https://api.example.com\", cancellationToken);\n\ncts.Cancel(); // Cancela el token manualmente",
+    "crumbs": [
+      "<span class='chapter-number'>4</span>  <span class='chapter-title'>Cancellation Token</span>"
+    ]
+  },
+  {
+    "objectID": "automapper.html",
+    "href": "automapper.html",
+    "title": "5  Automapper",
+    "section": "",
+    "text": "5.1 DEMO\nAutoMapper asume que las propiedades con nombres idénticos deben mapearse automáticamente. Si los nombres no coinciden o necesitas lógica personalizada, usas ForMember.\nCreateMap&lt;User, UserDto&gt;(): Define el mapeo de User a UserDto.\nForMember: Personaliza cómo se mapean propiedades específicas. Por ejemplo, FullName combina FirstName y LastName, y Age se calcula a partir de DateOfBirth.\nbuilder.Services.AddAutoMapper(typeof(UserProfile)): Registra AutoMapper y escanea los perfiles en el ensamblado que contiene UserProfile.\nIMapper mapper: Se inyecta en el endpoint gracias a la integración con la inyección de dependencias.\nEl endpoint /api/users/{id} simula obtener un usuario y lo mapea a UserDto antes de devolverlo.\nEl controlador inyecta IMapper para realizar el mapeo.\nAutoMapper agrega algo de peso al ensamblado de WebAssembly. Si tu aplicación es ligera, evalúa si realmente necesitas AutoMapper o si puedes mapear manualmente.\nEn Blazor WebAssembly, AutoMapper se ejecuta en el navegador, por lo que debes incluir el paquete de AutoMapper y configurarlo manualmente, ya que no hay un contenedor de inyección de dependencias nativo como en ASP.NET Core.\nEs común usar AutoMapper en Blazor para mapear datos recibidos de una API (como DTOs) a modelos locales para la UI o viceversa.\nNota: No uses AutoMapper.Extensions.Microsoft.DependencyInjection porque Blazor WebAssembly no usa el contenedor de inyección de dependencias de ASP.NET Core. Configuraremos AutoMapper manualmente.\nLuego, inyecta IMapper en los componentes con @inject IMapper Mapper.\nCrear Services/MappService",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>Automapper</span>"
+    ]
+  },
+  {
+    "objectID": "automapper.html#demo",
+    "href": "automapper.html#demo",
+    "title": "5  Automapper",
+    "section": "",
+    "text": "Nugets\n\n &lt;PackageReference Include=\"AutoMapper\" Version=\"12.0.1\" /&gt;\n &lt;PackageReference Include=\"AutoMapper.Extensions.Microsoft.DependencyInjection\" Version=\"12.0.1\" /&gt;\n\nCrear Models/User\n\npublic class User\n{\n    public int Id { get; set; }\n    public string? FirstName { get; set; }\n    public string? LastName { get; set; }\n    public string? Email { get; set; }\n    public DateTime DateOfBirth { get; set; }\n}\n\nCrear Dtos/UserDto\n\npublic class UserDto\n{\n    public int Id { get; set; }\n    public string? FullName { get; set; } // Combinación de FirstName y LastName\n    public string? Email { get; set; }\n    public int Age { get; set; } // Calculado a partir de DateOfBirth\n}\n\nCrear Perfiles de Mapeo Profiles/UserProfile\n\npublic class UserProfile : Profile\n{\n    public UserProfile()\n    {\n        CreateMap&lt;User, UserDto&gt;()\n            .ForMember(dest =&gt; dest.FullName,\n                       opt =&gt; opt.MapFrom(src =&gt; $\"{src.FirstName} {src.LastName}\"))\n            .ForMember(dest =&gt; dest.Age,\n                       opt =&gt; opt.MapFrom(src =&gt; DateTime.Now.Year - src.DateOfBirth.Year));\n    }\n}\n\n\n\n\nRegistrar en Program.cs\n\nbuilder.Services.AddAutoMapper(typeof(UserProfile));\n\n\nMinimal Api\n\napp.MapGet(\"/api/users/{id}\", (int id, IMapper mapper) =&gt;\n{\n    // Simulamos un usuario recuperado de la base de datos\n    var user = new User\n    {\n        Id = id,\n        FirstName = \"Juan\",\n        LastName = \"Pérez\",\n        Email = \"juan.perez@example.com\",\n        DateOfBirth = new DateTime(1990, 5, 15)\n    };\n\n    // Mapear User a UserDto\n    var userDto = mapper.Map&lt;UserDto&gt;(user);\n\n    return Results.Ok(userDto);\n})\n.WithName(\"GetUser\")\n.WithOpenApi();\n\n\n\nController\n\n[Route(\"api/[controller]\")]\n[ApiController]\npublic class UsersController : ControllerBase\n{\n    private readonly IMapper _mapper;\n\n    public UsersController(IMapper mapper)\n    {\n        _mapper = mapper;\n    }\n\n    [HttpGet(\"{id}\")]\n    public IActionResult GetUser(int id)\n    {\n        // Simulamos un usuario recuperado de la base de datos\n        var user = new User\n        {\n            Id = id,\n            FirstName = \"Juan\",\n            LastName = \"Pérez\",\n            Email = \"juan.perez@example.com\",\n            DateOfBirth = new DateTime(1990, 5, 15)\n        };\n\n        // Mapear User a UserDto\n        var userDto = _mapper.Map&lt;UserDto&gt;(user);\n\n        return Ok(userDto);\n    }\n\n\nWebassembly\n\n\n\n\n\nNugget\n\ndotnet add package AutoMapper\n\n\nOpción 1: Registrar como un Singleton usando Inyeccion de Dependencias. Si prefieres inyección de dependencias, puedes registrar IMapper como un singleton en Program.cs:\n\nbuilder.Services.AddSingleton&lt;MapperService&gt;();\nbuilder.Services.AddSingleton(sp =&gt; sp.GetRequiredService&lt;MapperService&gt;().Mapper);\n\n\nOpción 2: Configurar AutoMapper manualmente (Servicio) En Blazor WebAssembly, no usamos inyección de dependencias para AutoMapper. En su lugar, creamos una instancia estática o la inicializamos en un componente. Crea una clase para gestionar AutoMapper:\n\n\npublic class MapperService\n{\n    private readonly IMapper _mapper;\n\n    public MapperService()\n    {\n        var config = new MapperConfiguration(cfg =&gt;\n        {\n            cfg.AddProfile&lt;UserProfile&gt;();\n        });\n        _mapper = config.CreateMapper();\n    }\n\n    public IMapper Mapper =&gt; _mapper;\n}\n\nUsar\n\n@page \"/\"\n@inject HttpClient Http\n@using AutoMapperBlazor.Models\n@using AutoMapperBlazor.DTOs\n@using AutoMapperBlazor.Services\n\n&lt;h3&gt;User Profile&lt;/h3&gt;\n\n@if (userDto != null)\n{\n    &lt;p&gt;ID: @userDto.Id&lt;/p&gt;\n    &lt;p&gt;Full Name: @userDto.FullName&lt;/p&gt;\n    &lt;p&gt;Email: @userDto.Email&lt;/p&gt;\n    &lt;p&gt;Age: @userDto.Age&lt;/p&gt;\n}\nelse\n{\n    &lt;p&gt;Loading...&lt;/p&gt;\n}\n\n@code {\n    private UserDto? userDto;\n\n    protected override async Task OnInitializedAsync()\n    {\n        // Crear instancia de MapperService\n        var mapperService = new MapperService();\n        var mapper = mapperService.Mapper;\n\n        // Simulamos un usuario (en un caso real, obtendrías esto de una API)\n        var user = new User\n        {\n            Id = 1,\n            FirstName = \"Ana\",\n            LastName = \"Gómez\",\n            Email = \"ana.gomez@example.com\",\n            DateOfBirth = new DateTime(1995, 3, 10)\n        };\n\n        // Mapear User a UserDto\n        userDto = mapper.Map&lt;UserDto&gt;(user);\n    }\n}\n\nHola\n\nHola 2\nHola 2",
+    "crumbs": [
+      "<span class='chapter-number'>5</span>  <span class='chapter-title'>Automapper</span>"
+    ]
+  },
+  {
+    "objectID": "bMinimalApi.html",
+    "href": "bMinimalApi.html",
+    "title": "6  Demo Minimal Api",
+    "section": "",
+    "text": "6.1 Api cats",
+    "crumbs": [
+      "<span class='chapter-number'>6</span>  <span class='chapter-title'>Demo Minimal Api</span>"
+    ]
+  },
+  {
+    "objectID": "bMinimalApi.html#api-cats",
+    "href": "bMinimalApi.html#api-cats",
+    "title": "6  Demo Minimal Api",
+    "section": "",
+    "text": "url: cats\n\n\n6.1.1 GET\n\nCrear un cliente http\nTraer toda la respuesta GetAsync()\nComprobar si fue exitosa\nDe la respuesta(resp) separar el Content y de ahí obtener el Result\n\napp.MapGet(\"api/cats\", async () =&gt;\n{\n    string url = \"https://api.thecatapi.com/v1/images/search?limit=10\";\n    using var client = new HttpClient();\n    var response = await client.GetAsync(url);\n    response.EnsureSuccessStatusCode();\n    var listCats = response.Content.ReadAsStringAsync().Result;\n    return listCats;\n});\n\n\n6.1.2 Blazor Webassembly",
+    "crumbs": [
+      "<span class='chapter-number'>6</span>  <span class='chapter-title'>Demo Minimal Api</span>"
+    ]
+  },
+  {
+    "objectID": "eFullSinMediatr.html",
+    "href": "eFullSinMediatr.html",
+    "title": "7  Ejemplo sin Mediatr",
+    "section": "",
+    "text": "Combinar todo:\n\nMinimal Api\nPostgreSQL\nPatron Repositorio\nServicio\nAutomapper",
+    "crumbs": [
+      "<span class='chapter-number'>7</span>  <span class='chapter-title'>Ejemplo sin Mediatr</span>"
+    ]
+  }
+]

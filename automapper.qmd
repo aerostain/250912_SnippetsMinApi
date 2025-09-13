@@ -1,0 +1,217 @@
+# Automapper
+
+## DEMO
+
+- Nugets
+```bash
+ <PackageReference Include="AutoMapper" Version="12.0.1" />
+ <PackageReference Include="AutoMapper.Extensions.Microsoft.DependencyInjection" Version="12.0.1" />
+```
+
+- Crear Models/User
+```csharp
+public class User
+{
+    public int Id { get; set; }
+    public string? FirstName { get; set; }
+    public string? LastName { get; set; }
+    public string? Email { get; set; }
+    public DateTime DateOfBirth { get; set; }
+}
+```
+
+- Crear Dtos/UserDto
+```csharp
+public class UserDto
+{
+    public int Id { get; set; }
+    public string? FullName { get; set; } // Combinación de FirstName y LastName
+    public string? Email { get; set; }
+    public int Age { get; set; } // Calculado a partir de DateOfBirth
+}
+```
+
+- Crear Perfiles de Mapeo Profiles/UserProfile
+```csharp
+public class UserProfile : Profile
+{
+    public UserProfile()
+    {
+        CreateMap<User, UserDto>()
+            .ForMember(dest => dest.FullName,
+                       opt => opt.MapFrom(src => $"{src.FirstName} {src.LastName}"))
+            .ForMember(dest => dest.Age,
+                       opt => opt.MapFrom(src => DateTime.Now.Year - src.DateOfBirth.Year));
+    }
+}
+```
+
+AutoMapper asume que las propiedades con nombres idénticos deben mapearse automáticamente. Si los nombres no coinciden o necesitas lógica personalizada, usas ForMember.
+
+CreateMap<User, UserDto>(): Define el mapeo de User a UserDto.
+
+ForMember: Personaliza cómo se mapean propiedades específicas. Por ejemplo, FullName combina FirstName y LastName, y Age se calcula a partir de DateOfBirth.
+
+- Registrar en Program.cs
+```csharp
+builder.Services.AddAutoMapper(typeof(UserProfile));
+```
+builder.Services.AddAutoMapper(typeof(UserProfile)): Registra AutoMapper y escanea los perfiles en el ensamblado que contiene UserProfile.
+
+- Minimal Api
+```csharp
+app.MapGet("/api/users/{id}", (int id, IMapper mapper) =>
+{
+    // Simulamos un usuario recuperado de la base de datos
+    var user = new User
+    {
+        Id = id,
+        FirstName = "Juan",
+        LastName = "Pérez",
+        Email = "juan.perez@example.com",
+        DateOfBirth = new DateTime(1990, 5, 15)
+    };
+
+    // Mapear User a UserDto
+    var userDto = mapper.Map<UserDto>(user);
+
+    return Results.Ok(userDto);
+})
+.WithName("GetUser")
+.WithOpenApi();
+```
+IMapper mapper: Se inyecta en el endpoint gracias a la integración con la inyección de dependencias.
+
+El endpoint /api/users/{id} simula obtener un usuario y lo mapea a UserDto antes de devolverlo.
+
+- Controller
+```csharp
+[Route("api/[controller]")]
+[ApiController]
+public class UsersController : ControllerBase
+{
+    private readonly IMapper _mapper;
+
+    public UsersController(IMapper mapper)
+    {
+        _mapper = mapper;
+    }
+
+    [HttpGet("{id}")]
+    public IActionResult GetUser(int id)
+    {
+        // Simulamos un usuario recuperado de la base de datos
+        var user = new User
+        {
+            Id = id,
+            FirstName = "Juan",
+            LastName = "Pérez",
+            Email = "juan.perez@example.com",
+            DateOfBirth = new DateTime(1990, 5, 15)
+        };
+
+        // Mapear User a UserDto
+        var userDto = _mapper.Map<UserDto>(user);
+
+        return Ok(userDto);
+    }
+```
+El controlador inyecta IMapper para realizar el mapeo.
+
+- Webassembly
+
+AutoMapper agrega algo de peso al ensamblado de WebAssembly. Si tu aplicación es ligera, evalúa si realmente necesitas AutoMapper o si puedes mapear manualmente.
+
+En Blazor WebAssembly, AutoMapper se ejecuta en el navegador, por lo que debes incluir el paquete de AutoMapper y configurarlo manualmente, ya que no hay un contenedor de inyección de dependencias nativo como en ASP.NET Core.
+
+Es común usar AutoMapper en Blazor para mapear datos recibidos de una API (como DTOs) a modelos locales para la UI o viceversa.
+
+- Nugget
+```bash
+dotnet add package AutoMapper
+```
+Nota: No uses AutoMapper.Extensions.Microsoft.DependencyInjection porque Blazor WebAssembly no usa el contenedor de inyección de dependencias de ASP.NET Core. Configuraremos AutoMapper manualmente.
+
+- Opción 1: Registrar como un Singleton usando Inyeccion de Dependencias.
+Si prefieres inyección de dependencias, puedes registrar IMapper como un singleton en Program.cs:
+```csharp
+builder.Services.AddSingleton<MapperService>();
+builder.Services.AddSingleton(sp => sp.GetRequiredService<MapperService>().Mapper);
+```
+Luego, inyecta IMapper en los componentes con @inject IMapper Mapper.
+
+-  Opción 2: Configurar AutoMapper manualmente (Servicio)
+En Blazor WebAssembly, no usamos inyección de dependencias para AutoMapper. En su lugar, creamos una instancia estática o la inicializamos en un componente. Crea una clase para gestionar AutoMapper:
+
+Crear Services/MappService
+
+```csharp
+public class MapperService
+{
+    private readonly IMapper _mapper;
+
+    public MapperService()
+    {
+        var config = new MapperConfiguration(cfg =>
+        {
+            cfg.AddProfile<UserProfile>();
+        });
+        _mapper = config.CreateMapper();
+    }
+
+    public IMapper Mapper => _mapper;
+}
+
+```
+
+- Usar
+```csharp
+@page "/"
+@inject HttpClient Http
+@using AutoMapperBlazor.Models
+@using AutoMapperBlazor.DTOs
+@using AutoMapperBlazor.Services
+
+<h3>User Profile</h3>
+
+@if (userDto != null)
+{
+    <p>ID: @userDto.Id</p>
+    <p>Full Name: @userDto.FullName</p>
+    <p>Email: @userDto.Email</p>
+    <p>Age: @userDto.Age</p>
+}
+else
+{
+    <p>Loading...</p>
+}
+
+@code {
+    private UserDto? userDto;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Crear instancia de MapperService
+        var mapperService = new MapperService();
+        var mapper = mapperService.Mapper;
+
+        // Simulamos un usuario (en un caso real, obtendrías esto de una API)
+        var user = new User
+        {
+            Id = 1,
+            FirstName = "Ana",
+            LastName = "Gómez",
+            Email = "ana.gomez@example.com",
+            DateOfBirth = new DateTime(1995, 3, 10)
+        };
+
+        // Mapear User a UserDto
+        userDto = mapper.Map<UserDto>(user);
+    }
+}
+```
+
+
+* Hola
+	* Hola 2
+	* Hola 2

@@ -1,0 +1,33 @@
+{
+  "index.qmd": {
+    "index.html": "b12aaf72"
+  },
+  "chap1.qmd": {
+    "chap1.html": "8bb9d251"
+  },
+  "chap2.qmd": {
+    "chap2.html": "12df983b"
+  },
+  "cancellationToken.qmd": {
+    "cancellationToken.html": "690dd6ff"
+  },
+  "fluentValidation.qmd": {
+    "fluentValidation.html": "b8446c7d"
+  },
+  "eFullSinMediatr.md": {
+    "eFullSinMediatr.html": "eaced410"
+  },
+  "bminimalApi.md": {
+    "bminimalApi.html": "3b17c3eb"
+  },
+  "bMinimalApi.md": {
+    "bMinimalApi.html": "55ec3366",
+    "bminimalApi.html": "90f973e6"
+  },
+  "ilogger.qmd": {
+    "ilogger.html": "7d1c18a6"
+  },
+  "automapper.qmd": {
+    "automapper.html": "00a66da5"
+  }
+}

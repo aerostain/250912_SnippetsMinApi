@@ -1,0 +1,85 @@
+# Cancellation Token
+
+## Demo
+- Minimal Api
+
+```csharp
+app.MapGet("api/test", async (CancellationToken cancellation, ILogger<Program> logger) =>
+{
+    try
+    {
+        await Task.Delay(10000, cancellation);
+        return Results.Ok();
+    }
+    catch (OperationCanceledException e)
+    {
+        Console.WriteLine(e.Message);
+        logger.LogError("==> Tarea Cancelada <==");
+        return Results.StatusCode(StatusCodes.Status499ClientClosedRequest);
+    }
+});
+```
+Para probar si funciona, hacer la consulta y luego usar Ctrl + C para cancelar.
+
+```bash
+Invoke-WebRequest http://localhost:5026/api/test
+```
+
+- Funciones y Métodos
+
+El CancellationToken no está limitado a endpoints en ASP.NET Core. Puedes usarlo en cualquier método o función que realice operaciones asíncronas que soporten cancelación, como tareas que usen Task, consultas a bases de datos, o llamadas HTTP. Además, puedes configurar un CancellationToken para que se cancele automáticamente después de un tiempo determinado (por ejemplo, 10 segundos).
+
+Se crea un token de cancelación que se activará al llegar al segundo 7, mientras que la operación dura 10 segundos.
+
+```csharp
+app.MapGet("api/test2", async () =>
+{
+    try
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(7));
+        var micancellationToken = cts.Token;
+
+        await OperationLong(10, micancellationToken);
+        return Results.Ok("Operación Completada");
+    }
+    catch (OperationCanceledException)
+    {
+        Console.WriteLine("Operación Finalizada por Token");
+        return Results.StatusCode(StatusCodes.Status499ClientClosedRequest);
+    }
+
+    async Task OperationLong(int delaySeconds, CancellationToken cancellationToken)
+    {
+        for (int i = 1; i <= delaySeconds; i++)
+        {
+            Console.WriteLine($"Inicio Operación: {i}");
+            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+            Console.WriteLine($"Terminó Operación: {i}");
+        }
+    }
+});
+```
+
+- Uso adicionales
+
+Cualquier método asíncrono que uses Task puede propagar el CancellationToken para soportar cancelación.
+
+Bases de datos: Si usas Entity Framework Core, métodos como ToListAsync aceptan un CancellationToken:
+```csharp
+var users = await dbContext.Users.ToListAsync(cancellationToken);
+```
+
+Llamadas HTTP: Si usas HttpClient, métodos como GetAsync aceptan un CancellationToken:
+```csharp
+var response = await httpClient.GetAsync("https://api.example.com", cancellationToken);
+```
+
+Cancelación manual: Además de la cancelación automática por tiempo, puedes cancelar manualmente en cualquier momento, por ejemplo, en respuesta a un evento en tu aplicación.
+```csharp
+cts.Cancel(); // Cancela el token manualmente
+```
+
+
+
+
+

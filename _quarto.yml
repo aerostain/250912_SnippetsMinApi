@@ -1,0 +1,22 @@
+project:
+ type: book
+
+book:
+ title: "Snipett - Minimal  Api"
+ author: "Rick"
+ chapters:
+  - index.qmd
+  - ilogger.qmd
+  - fluentValidation.qmd
+  - cancellationToken.qmd
+  - automapper.qmd
+  - bMinimalApi.md
+  - eFullSinMediatr.md
+
+ sidebar:
+  style: floating
+
+format:
+ html:
+  theme: darkly
+  css: style.css
